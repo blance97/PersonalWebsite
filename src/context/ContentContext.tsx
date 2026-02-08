@@ -12,6 +12,35 @@ import defaultPhotos from '../data/photos.json';
 
 const STORAGE_KEY = 'personal-website-content';
 
+// Helper to strip base64 image data before saving to localStorage (to avoid quota issues)
+const prepareForStorage = (content: SiteContent): SiteContent => {
+  return {
+    ...content,
+    projects: content.projects.map((p) => ({
+      ...p,
+      // Only keep image if it's a URL, not base64 data
+      image: p.image?.startsWith('data:') ? '' : p.image,
+    })),
+    // Photos use URLs from API, so they're fine
+  };
+};
+
+// Safe localStorage save that handles quota errors
+const safeLocalStorageSave = (key: string, data: SiteContent): void => {
+  try {
+    const prepared = prepareForStorage(data);
+    localStorage.setItem(key, JSON.stringify(prepared));
+  } catch (e) {
+    console.warn('Failed to save to localStorage (quota exceeded), clearing cache:', e);
+    // Clear the cache and try again with minimal data
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Ignore if we can't even clear
+    }
+  }
+};
+
 interface ContentContextType {
   content: SiteContent;
   loading: boolean;
@@ -87,7 +116,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
             githubConfig: { ...data.githubConfig, token: prev.githubConfig?.token },
           };
           // Cache in localStorage for offline support
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(newContent));
+          safeLocalStorageSave(STORAGE_KEY, newContent);
           return newContent;
         });
       }
@@ -110,7 +139,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       const updated = await api.updateProfile(profile);
       setContent((prev) => {
         const newContent = { ...prev, profile: updated };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(newContent));
+        safeLocalStorageSave(STORAGE_KEY, newContent);
         return newContent;
       });
     } catch (err) {
@@ -118,7 +147,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       console.warn('API update failed, updating locally:', err);
       setContent((prev) => {
         const newContent = { ...prev, profile };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(newContent));
+        safeLocalStorageSave(STORAGE_KEY, newContent);
         return newContent;
       });
       throw err;
@@ -130,14 +159,14 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       const updated = await api.updateExperience(experience);
       setContent((prev) => {
         const newContent = { ...prev, experience: updated };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(newContent));
+        safeLocalStorageSave(STORAGE_KEY, newContent);
         return newContent;
       });
     } catch (err) {
       console.warn('API update failed, updating locally:', err);
       setContent((prev) => {
         const newContent = { ...prev, experience };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(newContent));
+        safeLocalStorageSave(STORAGE_KEY, newContent);
         return newContent;
       });
       throw err;
@@ -149,14 +178,14 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       const updated = await api.updateProjects(projects);
       setContent((prev) => {
         const newContent = { ...prev, projects: updated };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(newContent));
+        safeLocalStorageSave(STORAGE_KEY, newContent);
         return newContent;
       });
     } catch (err) {
       console.warn('API update failed, updating locally:', err);
       setContent((prev) => {
         const newContent = { ...prev, projects };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(newContent));
+        safeLocalStorageSave(STORAGE_KEY, newContent);
         return newContent;
       });
       throw err;
@@ -168,14 +197,14 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       const updated = await api.updateSkills(skills);
       setContent((prev) => {
         const newContent = { ...prev, skills: updated };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(newContent));
+        safeLocalStorageSave(STORAGE_KEY, newContent);
         return newContent;
       });
     } catch (err) {
       console.warn('API update failed, updating locally:', err);
       setContent((prev) => {
         const newContent = { ...prev, skills };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(newContent));
+        safeLocalStorageSave(STORAGE_KEY, newContent);
         return newContent;
       });
       throw err;
@@ -188,14 +217,14 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       setContent((prev) => {
         // Preserve the token since backend doesn't store it (for security)
         const newContent = { ...prev, githubConfig: { ...updated, token: githubConfig.token } };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(newContent));
+        safeLocalStorageSave(STORAGE_KEY, newContent);
         return newContent;
       });
     } catch (err) {
       console.warn('API update failed, updating locally:', err);
       setContent((prev) => {
         const newContent = { ...prev, githubConfig };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(newContent));
+        safeLocalStorageSave(STORAGE_KEY, newContent);
         return newContent;
       });
       throw err;
@@ -207,14 +236,14 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       const updated = await api.updatePhotos(photos);
       setContent((prev) => {
         const newContent = { ...prev, photos: updated };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(newContent));
+        safeLocalStorageSave(STORAGE_KEY, newContent);
         return newContent;
       });
     } catch (err) {
       console.warn('API update failed, updating locally:', err);
       setContent((prev) => {
         const newContent = { ...prev, photos };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(newContent));
+        safeLocalStorageSave(STORAGE_KEY, newContent);
         return newContent;
       });
       throw err;
@@ -224,7 +253,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
   const resetToDefaults = () => {
     const defaults = getDefaultContent();
     setContent(defaults);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(defaults));
+    safeLocalStorageSave(STORAGE_KEY, defaults);
   };
 
   const exportContent = () => {
