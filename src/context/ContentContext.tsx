@@ -80,9 +80,16 @@ export function ContentProvider({ children }: { children: ReactNode }) {
         if (!data.photos) {
           data.photos = [];
         }
-        setContent(data);
-        // Cache in localStorage for offline support
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        // Preserve the GitHub token from current state (backend doesn't store it for security)
+        setContent((prev) => {
+          const newContent = {
+            ...data,
+            githubConfig: { ...data.githubConfig, token: prev.githubConfig?.token },
+          };
+          // Cache in localStorage for offline support
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(newContent));
+          return newContent;
+        });
       }
     } catch (err) {
       console.warn('Failed to fetch content from API, using cached/default data:', err);
@@ -179,7 +186,8 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     try {
       const updated = await api.updateGitHubConfig(githubConfig);
       setContent((prev) => {
-        const newContent = { ...prev, githubConfig: updated };
+        // Preserve the token since backend doesn't store it (for security)
+        const newContent = { ...prev, githubConfig: { ...updated, token: githubConfig.token } };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(newContent));
         return newContent;
       });
