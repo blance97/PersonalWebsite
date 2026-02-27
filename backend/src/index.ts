@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import { PrismaClient } from '@prisma/client';
 import { contentRouter } from './routes/content.js';
 import { profileRouter } from './routes/profile.js';
@@ -9,6 +10,7 @@ import { skillsRouter } from './routes/skills.js';
 import { githubRouter } from './routes/github.js';
 import { imagesRouter } from './routes/images.js';
 import { photosRouter } from './routes/photos.js';
+import { trackVisitMiddleware } from './middleware/trackVisit.js';
 
 const app = express();
 const prisma = new PrismaClient();
@@ -16,6 +18,10 @@ const PORT = process.env.PORT || 8080;
 
 app.use(cors());
 app.use(express.json({ limit: '10mb' })); // Increase limit for image uploads
+app.use(cookieParser());
+
+// Tracking middleware
+app.use(trackVisitMiddleware);
 
 // Attach prisma to request
 app.use((req, res, next) => {
