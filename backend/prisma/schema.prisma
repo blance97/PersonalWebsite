@@ -98,3 +98,9 @@ model PersonalPhoto {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+model PageVisit {
+  id        String   @id @default(uuid())
+  pageUrl   String
+  timestamp DateTime @default(now())
+}

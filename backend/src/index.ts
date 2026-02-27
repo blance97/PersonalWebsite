@@ -9,6 +9,8 @@ import { skillsRouter } from './routes/skills.js';
 import { githubRouter } from './routes/github.js';
 import { imagesRouter } from './routes/images.js';
 import { photosRouter } from './routes/photos.js';
+import { analyticsRouter } from './routes/analytics.js';
+import { pageVisitTracker } from './middleware/pageVisitTracker.js';
 
 const app = express();
 const prisma = new PrismaClient();
@@ -16,6 +18,9 @@ const PORT = process.env.PORT || 8080;
 
 app.use(cors());
 app.use(express.json({ limit: '10mb' })); // Increase limit for image uploads
+
+// Page visit tracker middleware
+app.use(pageVisitTracker);
 
 // Attach prisma to request
 app.use((req, res, next) => {
@@ -37,6 +42,7 @@ app.use('/api/skills', skillsRouter);
 app.use('/api/github', githubRouter);
 app.use('/api/images', imagesRouter);
 app.use('/api/photos', photosRouter);
+app.use('/api/analytics', analyticsRouter);
 
 // Graceful shutdown
 process.on('SIGTERM', async () => {
